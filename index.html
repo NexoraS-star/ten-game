@@ -102,7 +102,7 @@ function parse(text,known=[]){
 // ---------- board ----------
 const $=id=>document.getElementById(id);
 // The words every new game starts with. Saying or typing a new one replaces it. Open the link with ?empty for a blank board.
-const START=location.search==='?empty'?[]:['Dhishkiyaon','Bhow bhow','Naam toh suna hoga','Meow','Mogambo khush hua','Seeti','Kitne aadmi the','Dhadaam','Tareekh pe tareekh','Picture abhi baaki hai'];
+const START=location.search==='?empty'?[]:['Naam toh suna hoga','Kitne aadmi the','Mogambo khush hua','Pushpa, I hate tears','Mere paas maa hai','Ek chutki sindoor','Tareekh pe tareekh','All izz well','Bade bade deshon mein','Picture abhi baaki hai'];
 const word=n=>words[n]??START[n-1]??'';
 let words={},log=[],live={},hidden=false,t0=0,soft={},settle=0,marks={};
 try{({words={},log=[],marks={}}=JSON.parse(localStorage.tenGame2||'{}'))}catch{}

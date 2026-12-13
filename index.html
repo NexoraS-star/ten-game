@@ -13,13 +13,15 @@ html,body{height:100%;height:100dvh}
 body{background:var(--bg);color:var(--ink);font-family:"Arial Rounded MT Bold","Avenir Next",system-ui,sans-serif;display:flex;flex-direction:column;padding:max(2vmin,env(safe-area-inset-top)) max(2vmin,env(safe-area-inset-right)) max(2vmin,env(safe-area-inset-bottom)) max(2vmin,env(safe-area-inset-left));gap:1.6vmin;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #board{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);grid-auto-flow:column;gap:1.4vmin}
 @media (orientation:portrait){#board{grid-template-columns:1fr;grid-template-rows:repeat(10,1fr)}}
-.slot{min-width:0;min-height:0;display:flex;align-items:center;gap:2vmin;padding:0 2.4vmin;border:0;border-radius:2vmin;background:var(--row);color:inherit;font:inherit;text-align:left;cursor:pointer;container-type:size;overflow:hidden}
+.slot{min-width:0;min-height:0;display:flex;align-items:center;gap:2vmin;padding:0 2.4vmin;border:0;border-radius:2vmin;background:var(--row);color:inherit;font:inherit;text-align:left;cursor:pointer;container-type:size;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .num{flex:none;width:1.35em;font-size:min(62cqh,16cqw);color:var(--dim);text-align:center;line-height:1}
 .word{flex:1;min-width:0;font-size:calc(58cqh * var(--fit,1));line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot.on .num{color:var(--hot)}
 .slot.live .word{color:var(--live)}
 .slot.new{animation:pop .5s ease-out}
-@keyframes pop{0%{background:var(--hot)}100%{background:var(--row)}}
+@keyframes pop{0%{background:var(--hot)}}
+.slot.green{background:#1f9d55}.slot.red{background:#d32f3f}
+.slot.green .num,.slot.red .num,.slot.green .word,.slot.red .word{color:#fff}
 @media (prefers-reduced-motion:reduce){.slot.new{animation:none}}
 #bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #heard{flex:1 1 220px;min-width:0;color:var(--dim);font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -45,7 +47,7 @@ dialog button{font:inherit;font-size:17px;min-height:44px;padding:0 18px;border:
 <div id="board"></div>
 <div id="bar">
   <button id="mic">Start listening</button>
-  <div id="heard" role="status">Say "one is tomorrow"</div>
+  <div id="heard" role="status">Say "one is tomorrow". Hold a box to type.</div>
   <select id="lang" aria-label="Language"><option value="en-IN">English / Hinglish</option><option value="hi-IN">Hindi</option></select>
   <button id="hide">Hide words</button>
   <button id="save">Save list</button>
@@ -84,7 +86,7 @@ function parse(text,known=[]){
     if(!starts(i)) continue;
     const change=t[i-1]==='change'; let j=i+2; const w=[];
     while(['a','an','the'].includes(t[j])) j++;
-    while(j<t.length&&w.length<3&&!starts(j)&&!STOP.has(t[j])&&t[j]!=='change'){
+    while(j<t.length&&w.length<5&&!starts(j)&&!STOP.has(t[j])&&t[j]!=='change'){
       if(w.length&&((num(t[j])&&!VAGUE.has(t[j]))||(firsts.has(t[j])&&t[j]!==clean(w[0])))) break;
       if(t[j]) w.push(raw[j].replace(/[,!?;]+$|\.$/g,m=>/\.\S+\.$/.test(raw[j])?m:''));
       j++;
@@ -99,13 +101,20 @@ function parse(text,known=[]){
 
 // ---------- board ----------
 const $=id=>document.getElementById(id);
-let words={},log=[],live={},hidden=false,t0=0,soft={},settle=0;
-try{({words={},log=[]}=JSON.parse(localStorage.tenGame||'{}'))}catch{}
-const store=()=>{try{localStorage.tenGame=JSON.stringify({words,log})}catch{}};
+let words={},log=[],live={},hidden=false,t0=0,soft={},settle=0,marks={};
+try{({words={},log=[],marks={}}=JSON.parse(localStorage.tenGame||'{}'))}catch{}
+const store=()=>{try{localStorage.tenGame=JSON.stringify({words,log,marks})}catch{}};
 for(let n=1;n<=10;n++){
   const b=document.createElement('button'); b.className='slot'; b.id='s'+n;
   b.innerHTML=`<span class="num">${n}</span><span class="word"></span>`;
-  b.onclick=()=>edit(n); $('board').append(b);
+  // Tap: green, tap again: red, third tap: plain. Press and hold (or right-click, or E) to type the word.
+  let hold=0,held=false;
+  b.onpointerdown=e=>{ held=false; clearTimeout(hold); if(e.button===0) hold=setTimeout(()=>{held=true;edit(n)},550); };
+  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(hold);
+  b.oncontextmenu=e=>{ e.preventDefault(); clearTimeout(hold); if(!held){held=true;edit(n);} };
+  b.onkeydown=e=>{ if(e.key.toLowerCase()==='e'){e.preventDefault();edit(n);} };
+  b.onclick=e=>{ if(held&&e.detail){held=false;return;} marks[n]=((marks[n]||0)+1)%3; store(); draw(); };
+  $('board').append(b);
 }
 function draw(){
   for(let n=1;n<=10;n++){
@@ -113,14 +122,15 @@ function draw(){
     const e=s.lastChild; e.textContent=shown; e.style.setProperty('--fit',1);
     if(e.scrollWidth>e.clientWidth) e.style.setProperty('--fit',Math.max(.2,e.clientWidth/e.scrollWidth*.97));
     s.classList.toggle('on',!!w); s.classList.toggle('live',!words[n]&&!!live[n]);
-    s.setAttribute('aria-label',`${n}: ${shown||'empty'}`);
+    s.classList.toggle('green',marks[n]===1); s.classList.toggle('red',marks[n]===2);
+    s.setAttribute('aria-label',`${n}: ${shown||'empty'}${['',', green',', red'][marks[n]||0]}`);
   }
 }
 function put(n,word){
   words[n]=word; log.push({n,word,at:t0?Math.round((Date.now()-t0)/1000):null}); store();
   const s=$('s'+n); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new');
 }
-// First word said for a number stays. Only "change four to ..." or a tap replaces it.
+// First word said for a number stays. Only "change four to ..." or typing replaces it.
 function hear(alts,final){
   let hits=[]; for(const a of alts){hits=parse(a,Object.values(words)); if(hits.length)break;}
   for(const h of hits){
@@ -134,6 +144,7 @@ function hear(alts,final){
 // A word still being heard when the mic stops or restarts is kept, not dropped.
 function keepLive(){ for(const n in live) if(words[n]!==live[n]){ put(+n,live[n]); soft[n]=1; } live={}; draw(); }
 function edit(n){
+  if($('dlg').open) return;
   $('dlabel').textContent=`Word for ${n}`; $('dinput').value=words[n]||'';
   $('dlg').onclose=()=>{ if($('dlg').returnValue!=='ok')return; const v=$('dinput').value.trim();
     if(v) put(n,v); else {delete words[n]; store();} draw(); };
@@ -186,7 +197,7 @@ $('save').onclick=()=>{
   if(PHONE&&navigator.share) return navigator.share({title:'The 10 Game words',text:txt}).catch(()=>{});
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='ten-game-words.txt'; a.click();
 };
-$('reset').onclick=()=>{ if(Object.keys(words).length&&!confirm('Clear all 10 words and start a new game?'))return; words={};log=[];live={};soft={};t0=on?Date.now():0;store();draw(); };
+$('reset').onclick=()=>{ if((Object.keys(words).length||Object.values(marks).some(Boolean))&&!confirm('Clear all 10 words and start a new game?'))return; words={};log=[];live={};soft={};marks={};t0=on?Date.now():0;store();draw(); };
 draw(); addEventListener('resize',draw);
 
 // ---------- self-check: open index.html?test ----------
@@ -194,7 +205,7 @@ if(location.search==='?test'){
   const T=[['one is tomorrow','1=Tomorrow'],['1 is tomorrow','1=Tomorrow'],['for is burp','4=Burp'],['1 2 3 4 is burp','4=Burp'],['1234 is burp','4=Burp'],
    ['12345678910 is neend','10=Neend'],['3 is 3 a.m.','3=3 a.m.'],['seven is three','7=Three'],['six is tera turn okay now you','6=Tera turn'],['tennis neend','10=Neend'],
    ['four is burp five is bark','4=Burp|5=Bark'],['4 is burp 1 2 3','4=Burp'],['this one is funny',''],['what is four',''],['four is what',''],['one two three',''],
-   ['change four to bottle','4=Bottle'],["one's diaper",'1=Diaper'],['1 is bhow bhow','1=Bhow bhow'],['चार is बर्प','4=बर्प'],['nine is mummy ka call','9=Mummy ka call'],['two is a bone','2=Bone'],['one = Nappy!','1=Nappy']];
+   ['change four to bottle','4=Bottle'],["one's diaper",'1=Diaper'],['1 is bhow bhow','1=Bhow bhow'],['चार is बर्प','4=बर्प'],['nine is mummy ka call','9=Mummy ka call'],['two is a bone','2=Bone'],['one = Nappy!','1=Nappy'],['three is naam toh suna hoga','3=Naam toh suna hoga'],['ten is picture abhi baaki hai','10=Picture abhi baaki hai'],['seven is ek chutki sindoor','7=Ek chutki sindoor'],['one is kitne aadmi the 2 3','1=Kitne aadmi the']];
   const bad=T.filter(([i,o])=>parse(i).map(h=>h.n+'='+h.word).join('|')!==o).map(([i])=>i+' -> '+JSON.stringify(parse(i)));
   if(parse('4 is burp diaper 5',['Diaper'])[0].word!=='Burp') bad.push('known word did not end the phrase');
   document.title=bad.length?'FAIL '+bad.join(' ; '):'PASS '+(T.length+1);

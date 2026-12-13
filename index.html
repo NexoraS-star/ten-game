@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="10 Game">
+<title>The 10 Game</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#14101f;--row:#221b33;--ink:#fff8e7;--dim:#a79fbd;--hot:#ffd23f;--live:#ff6b8b}
+html,body{height:100%;height:100dvh}
+body{background:var(--bg);color:var(--ink);font-family:"Arial Rounded MT Bold","Avenir Next",system-ui,sans-serif;display:flex;flex-direction:column;padding:max(2vmin,env(safe-area-inset-top)) max(2vmin,env(safe-area-inset-right)) max(2vmin,env(safe-area-inset-bottom)) max(2vmin,env(safe-area-inset-left));gap:1.6vmin;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#board{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);grid-auto-flow:column;gap:1.4vmin}
+@media (orientation:portrait){#board{grid-template-columns:1fr;grid-template-rows:repeat(10,1fr)}}
+.slot{min-width:0;min-height:0;display:flex;align-items:center;gap:2vmin;padding:0 2.4vmin;border:0;border-radius:2vmin;background:var(--row);color:inherit;font:inherit;text-align:left;cursor:pointer;container-type:size;overflow:hidden}
+.num{flex:none;width:1.35em;font-size:min(62cqh,16cqw);color:var(--dim);text-align:center;line-height:1}
+.word{flex:1;min-width:0;font-size:calc(58cqh * var(--fit,1));line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.on .num{color:var(--hot)}
+.slot.live .word{color:var(--live)}
+.slot.new{animation:pop .5s ease-out}
+@keyframes pop{0%{background:var(--hot)}100%{background:var(--row)}}
+@media (prefers-reduced-motion:reduce){.slot.new{animation:none}}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#heard{flex:1 1 220px;min-width:0;color:var(--dim);font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#heard.err{color:var(--live);white-space:normal}
+#bar button,#bar select{font:inherit;font-size:17px;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--row);color:var(--ink);cursor:pointer}
+#bar #mic{background:var(--hot);color:#14101f}
+#mic.on{background:var(--live)!important}
+@media (max-width:560px){ /* phone held upright: status line, then two rows of buttons */
+  #bar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  #heard{grid-column:1/-1;order:-1;font-size:16px}
+  #mic,#lang{grid-column:span 3} #hide,#save,#reset{grid-column:span 2}
+  #bar button,#bar select{font-size:15px;padding:0 6px;min-width:0}
+}
+@media (max-height:480px) and (orientation:landscape){#bar{flex-wrap:nowrap}#heard{flex-basis:60px}#bar button,#bar select{font-size:14px;padding:0 10px;min-height:40px}}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+dialog{margin:auto;border:0;border-radius:18px;padding:24px;background:var(--row);color:var(--ink);width:min(92vw,440px)}
+dialog::backdrop{background:#0009}
+dialog input{width:100%;font:inherit;font-size:28px;padding:10px 14px;margin:14px 0;border-radius:12px;border:0}
+dialog button{font:inherit;font-size:17px;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--hot);color:#14101f;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="board"></div>
+<div id="bar">
+  <button id="mic">Start listening</button>
+  <div id="heard" role="status">Say "one is tomorrow"</div>
+  <select id="lang" aria-label="Language"><option value="en-IN">English / Hinglish</option><option value="hi-IN">Hindi</option></select>
+  <button id="hide">Hide words</button>
+  <button id="save">Save list</button>
+  <button id="reset">New game</button>
+</div>
+<dialog id="dlg"><form method="dialog"><label id="dlabel" for="dinput"></label><input id="dinput" autocomplete="off"><button value="ok">Save</button></form></dialog>
+<script>
+// ---------- understanding what was said ----------
+const NUMS={};
+[['one','won','ek','एक','वन'],['two','to','too','do','दो','टू'],['three','tree','free','teen','तीन','थ्री'],
+ ['four','for','fore','char','chaar','चार','फोर'],['five','paanch','panch','पांच','पाँच','फाइव'],
+ ['six','sex','sax','chhe','che','छह','छे','छः','सिक्स'],['seven','saat','सात','सेवन'],['eight','ate','aath','आठ','एट'],
+ ['nine','nau','नौ','नाइन'],['ten','das','दस','टेन']].forEach((w,i)=>w.forEach(x=>NUMS[x]=i+1));
+// These also mean ordinary words, so on their own they never end a word phrase.
+const VAGUE=new Set(['won','to','too','do','tree','free','for','fore','char','sex','sax','che','ate','teen','das']);
+const IS=new Set(['is','=','equals','means','hai','matlab','है','इज','इज़','मतलब']);
+const STOP=new Set('ok okay now and so but no yes haan acha achha next go wait then aur और नहीं हां हाँ ओके'.split(' '));
+const NOTWORD=new Set('what not wrong right already done gone taken empty your'.split(' '));
+const BEFORE_ONE=new Set('this that no which every any the another some each'.split(' '));
+const clean=t=>t.toLowerCase().replace(/^[^\p{L}\p{M}\p{N}=]+|[^\p{L}\p{M}\p{N}=]+$/gu,'');
+function num(t){
+  if(/^\d+$/.test(t)){ if(+t>=1&&+t<=10) return +t;          // "1234 is burp" -> 4
+    return t.endsWith('10')?10:+t.slice(-1)||0; }
+  return NUMS[t]||0;
+}
+// "four is burp" -> [{n:4,word:"Burp"}]. known = words already on the board: saying one of them ends the phrase.
+function parse(text,known=[]){
+  const raw=text.replace(/\btennis\b/gi,'ten is').replace(/\bforest\b/gi,'four is')
+    .replace(/(\S)['’]s(?=\s|$)/g,(m,a,i,s)=>num(clean(s.slice(0,i+1).split(/\s+/).pop()))?a+' is':m)
+    .replace(/=/g,' = ').trim().split(/\s+/);
+  const t=raw.map(clean), firsts=new Set(known.map(w=>clean(w.split(' ')[0])));
+  const starts=i=>num(t[i])&&(IS.has(t[i+1])||(t[i-1]==='change'&&['to','two','2'].includes(t[i+1])))
+    &&!(num(t[i])===1&&BEFORE_ONE.has(t[i-1]));
+  const out=[];
+  for(let i=0;i<t.length;i++){
+    if(!starts(i)) continue;
+    const change=t[i-1]==='change'; let j=i+2; const w=[];
+    while(['a','an','the'].includes(t[j])) j++;
+    while(j<t.length&&w.length<3&&!starts(j)&&!STOP.has(t[j])&&t[j]!=='change'){
+      if(w.length&&((num(t[j])&&!VAGUE.has(t[j]))||(firsts.has(t[j])&&t[j]!==clean(w[0])))) break;
+      if(t[j]) w.push(raw[j].replace(/[,!?;]+$|\.$/g,m=>/\.\S+\.$/.test(raw[j])?m:''));
+      j++;
+    }
+    if(w.length&&!NOTWORD.has(clean(w[0]))){
+      const s=w.join(' '); out.push({n:num(t[i]),word:s[0].toUpperCase()+s.slice(1),change}); known=[...known,s]; firsts.add(clean(w[0]));
+    }
+    i=j-1;
+  }
+  return out;
+}
+
+// ---------- board ----------
+const $=id=>document.getElementById(id);
+let words={},log=[],live={},hidden=false,t0=0,soft={},settle=0;
+try{({words={},log=[]}=JSON.parse(localStorage.tenGame||'{}'))}catch{}
+const store=()=>{try{localStorage.tenGame=JSON.stringify({words,log})}catch{}};
+for(let n=1;n<=10;n++){
+  const b=document.createElement('button'); b.className='slot'; b.id='s'+n;
+  b.innerHTML=`<span class="num">${n}</span><span class="word"></span>`;
+  b.onclick=()=>edit(n); $('board').append(b);
+}
+function draw(){
+  for(let n=1;n<=10;n++){
+    const s=$('s'+n), w=live[n]||words[n]||'', shown=hidden&&w?'•••':w;
+    const e=s.lastChild; e.textContent=shown; e.style.setProperty('--fit',1);
+    if(e.scrollWidth>e.clientWidth) e.style.setProperty('--fit',Math.max(.2,e.clientWidth/e.scrollWidth*.97));
+    s.classList.toggle('on',!!w); s.classList.toggle('live',!words[n]&&!!live[n]);
+    s.setAttribute('aria-label',`${n}: ${shown||'empty'}`);
+  }
+}
+function put(n,word){
+  words[n]=word; log.push({n,word,at:t0?Math.round((Date.now()-t0)/1000):null}); store();
+  const s=$('s'+n); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new');
+}
+// First word said for a number stays. Only "change four to ..." or a tap replaces it.
+function hear(alts,final){
+  let hits=[]; for(const a of alts){hits=parse(a,Object.values(words)); if(hits.length)break;}
+  for(const h of hits){
+    const old=words[h.n];
+    if(old&&h.change){ if(final&&old!==h.word) put(h.n,h.word); continue; }
+    // A word kept early may still grow ("Mummy" -> "Mummy ka call") until its phrase is finished.
+    if(old&&!(soft[h.n]&&h.word!==old&&h.word.toLowerCase().startsWith(old.toLowerCase()+' '))) continue;
+    if(final){ put(h.n,h.word); delete soft[h.n]; } else live[h.n]=h.word;
+  }
+}
+// A word still being heard when the mic stops or restarts is kept, not dropped.
+function keepLive(){ for(const n in live) if(words[n]!==live[n]){ put(+n,live[n]); soft[n]=1; } live={}; draw(); }
+function edit(n){
+  $('dlabel').textContent=`Word for ${n}`; $('dinput').value=words[n]||'';
+  $('dlg').onclose=()=>{ if($('dlg').returnValue!=='ok')return; const v=$('dinput').value.trim();
+    if(v) put(n,v); else {delete words[n]; store();} draw(); };
+  $('dlg').returnValue=''; $('dlg').showModal(); $('dinput').select();
+}
+
+// ---------- microphone ----------
+const IOS=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const PHONE=IOS||/Android/.test(navigator.userAgent), BROWSER=IOS?'Safari':'Google Chrome';
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,on=false,lock=null;
+const say=(m,err)=>{$('heard').textContent=m; $('heard').classList.toggle('err',!!err)};
+function listen(){
+  const r=rec=new SR(); r.lang=$('lang').value; r.continuous=true; r.interimResults=true; r.maxAlternatives=5;
+  r.onresult=e=>{
+    if(r!==rec) return;
+    live={}; let text=''; clearTimeout(settle); settle=setTimeout(keepLive,1200);
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i]; hear([...res].map(a=>a.transcript),res.isFinal); text+=res[0].transcript+' ';
+    }
+    say(text.trim().slice(-90)); draw();
+  };
+  r.onerror=e=>{
+    if(e.error==='no-speech'||e.error==='aborted') return;
+    const m={'not-allowed':IOS?'The microphone is blocked. Tap the icon beside the web address, then Website Settings, and allow the microphone.':'The microphone is blocked. '+(PHONE?'Tap':'Click')+' the icon left of the web address, allow the microphone, then press Start again.',
+      'service-not-allowed':IOS?'Turn on Dictation: Settings, General, Keyboard, Enable Dictation. Then press Start again in Safari.':'This browser blocks speech. Open this page in Google Chrome.',
+      'audio-capture':'No microphone found. Plug one in, then press Start again.',
+      'network':'No internet. The board needs it to understand speech. Still trying.'}[e.error]||'Speech stopped: '+e.error;
+    say(m,true); if(e.error!=='network') stop();
+  };
+  // Chrome ends a session every minute or so; start the next one straight away.
+  r.onend=()=>{ if(r===rec){keepLive();soft={};} if(on&&r===rec) setTimeout(()=>{if(on&&r===rec)listen()},150); };
+  r.start();
+}
+async function start(){
+  if(!SR) return say('This browser cannot listen. Open this page in '+BROWSER+'.',true);
+  on=true; t0=t0||Date.now(); $('mic').textContent='Stop listening'; $('mic').classList.add('on'); say('Listening...'); listen();
+  try{lock=await navigator.wakeLock.request('screen')}catch{}
+}
+// Phones pause the page when you switch apps: pick up again on return.
+document.addEventListener('visibilitychange',async()=>{ if(document.hidden||!on)return; try{lock=await navigator.wakeLock.request('screen')}catch{} });
+function stop(){ on=false; keepLive(); const r=rec; rec=null; r&&r.stop(); $('mic').textContent='Start listening'; $('mic').classList.remove('on'); lock&&lock.release(); lock=null; }
+$('mic').onclick=()=>{ if(on){stop();say('Stopped')} else start(); };
+$('lang').onchange=()=>{ if(on){const r=rec; rec=null; r.abort(); setTimeout(()=>on&&listen(),300);} };
+$('hide').onclick=()=>{ hidden=!hidden; $('hide').textContent=hidden?'Show words':'Hide words'; draw(); };
+$('save').onclick=()=>{
+  const mm=s=>s==null?'typed':`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  const txt='THE 10 GAME\n\n'+Array.from({length:10},(_,i)=>`${i+1}. ${words[i+1]||'-'}`).join('\n')
+    +'\n\nOrder the words came in (time since Start listening):\n'+log.map(l=>`${mm(l.at)}  ${l.n} = ${l.word}`).join('\n')+'\n';
+  if(PHONE&&navigator.share) return navigator.share({title:'The 10 Game words',text:txt}).catch(()=>{});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='ten-game-words.txt'; a.click();
+};
+$('reset').onclick=()=>{ if(Object.keys(words).length&&!confirm('Clear all 10 words and start a new game?'))return; words={};log=[];live={};soft={};t0=on?Date.now():0;store();draw(); };
+draw(); addEventListener('resize',draw);
+
+// ---------- self-check: open index.html?test ----------
+if(location.search==='?test'){
+  const T=[['one is tomorrow','1=Tomorrow'],['1 is tomorrow','1=Tomorrow'],['for is burp','4=Burp'],['1 2 3 4 is burp','4=Burp'],['1234 is burp','4=Burp'],
+   ['12345678910 is neend','10=Neend'],['3 is 3 a.m.','3=3 a.m.'],['seven is three','7=Three'],['six is tera turn okay now you','6=Tera turn'],['tennis neend','10=Neend'],
+   ['four is burp five is bark','4=Burp|5=Bark'],['4 is burp 1 2 3','4=Burp'],['this one is funny',''],['what is four',''],['four is what',''],['one two three',''],
+   ['change four to bottle','4=Bottle'],["one's diaper",'1=Diaper'],['1 is bhow bhow','1=Bhow bhow'],['चार is बर्प','4=बर्प'],['nine is mummy ka call','9=Mummy ka call'],['two is a bone','2=Bone'],['one = Nappy!','1=Nappy']];
+  const bad=T.filter(([i,o])=>parse(i).map(h=>h.n+'='+h.word).join('|')!==o).map(([i])=>i+' -> '+JSON.stringify(parse(i)));
+  if(parse('4 is burp diaper 5',['Diaper'])[0].word!=='Burp') bad.push('known word did not end the phrase');
+  document.title=bad.length?'FAIL '+bad.join(' ; '):'PASS '+(T.length+1);
+}
+</script>
+</body>
+</html>

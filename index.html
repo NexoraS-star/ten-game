@@ -101,9 +101,12 @@ function parse(text,known=[]){
 
 // ---------- board ----------
 const $=id=>document.getElementById(id);
+// The words every new game starts with. Saying or typing a new one replaces it. Open the link with ?empty for a blank board.
+const START=location.search==='?empty'?[]:['Dhishkiyaon','Bhow bhow','Naam toh suna hoga','Meow','Mogambo khush hua','Seeti','Kitne aadmi the','Dhadaam','Tareekh pe tareekh','Picture abhi baaki hai'];
+const word=n=>words[n]??START[n-1]??'';
 let words={},log=[],live={},hidden=false,t0=0,soft={},settle=0,marks={};
-try{({words={},log=[],marks={}}=JSON.parse(localStorage.tenGame||'{}'))}catch{}
-const store=()=>{try{localStorage.tenGame=JSON.stringify({words,log,marks})}catch{}};
+try{({words={},log=[],marks={}}=JSON.parse(localStorage.tenGame2||'{}'))}catch{}
+const store=()=>{try{localStorage.tenGame2=JSON.stringify({words,log,marks})}catch{}};
 for(let n=1;n<=10;n++){
   const b=document.createElement('button'); b.className='slot'; b.id='s'+n;
   b.innerHTML=`<span class="num">${n}</span><span class="word"></span>`;
@@ -118,10 +121,10 @@ for(let n=1;n<=10;n++){
 }
 function draw(){
   for(let n=1;n<=10;n++){
-    const s=$('s'+n), w=live[n]||words[n]||'', shown=hidden&&w?'•••':w;
+    const s=$('s'+n), w=live[n]||word(n), shown=hidden&&w?'•••':w;
     const e=s.lastChild; e.textContent=shown; e.style.setProperty('--fit',1);
     if(e.scrollWidth>e.clientWidth) e.style.setProperty('--fit',Math.max(.2,e.clientWidth/e.scrollWidth*.97));
-    s.classList.toggle('on',!!w); s.classList.toggle('live',!words[n]&&!!live[n]);
+    s.classList.toggle('on',!!w); s.classList.toggle('live',!!live[n]);
     s.classList.toggle('green',marks[n]===1); s.classList.toggle('red',marks[n]===2);
     s.setAttribute('aria-label',`${n}: ${shown||'empty'}${['',', green',', red'][marks[n]||0]}`);
   }
@@ -132,7 +135,7 @@ function put(n,word){
 }
 // First word said for a number stays. Only "change four to ..." or typing replaces it.
 function hear(alts,final){
-  let hits=[]; for(const a of alts){hits=parse(a,Object.values(words)); if(hits.length)break;}
+  let hits=[]; for(const a of alts){hits=parse(a,[1,2,3,4,5,6,7,8,9,10].map(word).filter(Boolean)); if(hits.length)break;}
   for(const h of hits){
     const old=words[h.n];
     if(old&&h.change){ if(final&&old!==h.word) put(h.n,h.word); continue; }
@@ -145,9 +148,9 @@ function hear(alts,final){
 function keepLive(){ for(const n in live) if(words[n]!==live[n]){ put(+n,live[n]); soft[n]=1; } live={}; draw(); }
 function edit(n){
   if($('dlg').open) return;
-  $('dlabel').textContent=`Word for ${n}`; $('dinput').value=words[n]||'';
+  $('dlabel').textContent=`Word for ${n}`; $('dinput').value=word(n);
   $('dlg').onclose=()=>{ if($('dlg').returnValue!=='ok')return; const v=$('dinput').value.trim();
-    if(v) put(n,v); else {delete words[n]; store();} draw(); };
+    if(v===word(n)) return; if(v) put(n,v); else {words[n]=''; store();} draw(); };
   $('dlg').returnValue=''; $('dlg').showModal(); $('dinput').select();
 }
 
@@ -192,12 +195,12 @@ $('lang').onchange=()=>{ if(on){const r=rec; rec=null; r.abort(); setTimeout(()=
 $('hide').onclick=()=>{ hidden=!hidden; $('hide').textContent=hidden?'Show words':'Hide words'; draw(); };
 $('save').onclick=()=>{
   const mm=s=>s==null?'typed':`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-  const txt='THE 10 GAME\n\n'+Array.from({length:10},(_,i)=>`${i+1}. ${words[i+1]||'-'}`).join('\n')
+  const txt='THE 10 GAME\n\n'+Array.from({length:10},(_,i)=>`${i+1}. ${word(i+1)||'-'}`).join('\n')
     +'\n\nOrder the words came in (time since Start listening):\n'+log.map(l=>`${mm(l.at)}  ${l.n} = ${l.word}`).join('\n')+'\n';
   if(PHONE&&navigator.share) return navigator.share({title:'The 10 Game words',text:txt}).catch(()=>{});
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='ten-game-words.txt'; a.click();
 };
-$('reset').onclick=()=>{ if((Object.keys(words).length||Object.values(marks).some(Boolean))&&!confirm('Clear all 10 words and start a new game?'))return; words={};log=[];live={};soft={};marks={};t0=on?Date.now():0;store();draw(); };
+$('reset').onclick=()=>{ if((Object.keys(words).length||Object.values(marks).some(Boolean))&&!confirm('Start a new game? Your own words and the colours will be cleared.'))return; words={};log=[];live={};soft={};marks={};t0=on?Date.now():0;store();draw(); };
 draw(); addEventListener('resize',draw);
 
 // ---------- self-check: open index.html?test ----------

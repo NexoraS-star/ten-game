@@ -30,16 +30,17 @@ body{background:var(--bg);color:var(--ink);font-family:"Arial Rounded MT Bold","
 #bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #heard{flex:1 1 220px;min-width:0;color:var(--dim);font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #heard.err{color:var(--live);white-space:normal}
-#bar button,#bar select{font:inherit;font-size:17px;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--row);color:var(--ink);cursor:pointer}
+#bar button,#bar select,#bar a{font:inherit;font-size:17px;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--row);color:var(--ink);cursor:pointer}
+#bar a{display:flex;align-items:center;justify-content:center;text-decoration:none}
 #bar #mic{background:var(--hot);color:#14101f}
 #mic.on{background:var(--live)!important}
 @media (max-width:560px){ /* phone held upright: status line, then two rows of buttons */
-  #bar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  #bar{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
   #heard{grid-column:1/-1;order:-1;font-size:16px}
-  #mic,#lang{grid-column:span 3} #hide,#save,#reset{grid-column:span 2}
-  #bar button,#bar select{font-size:15px;padding:0 6px;min-width:0}
+  #mic,#lang{grid-column:span 6} #hide,#save,#reset,#az{grid-column:span 3}
+  #bar button,#bar select,#bar a{font-size:14px;padding:0 2px;min-width:0}
 }
-@media (max-height:480px) and (orientation:landscape){#bar{flex-wrap:nowrap}#heard{flex-basis:60px}#bar button,#bar select{font-size:14px;padding:0 10px;min-height:40px}}
+@media (max-height:480px) and (orientation:landscape){#bar{flex-wrap:nowrap}#heard{flex-basis:60px}#bar button,#bar select,#bar a{font-size:14px;padding:0 10px;min-height:40px;white-space:nowrap}}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 dialog{margin:auto;border:0;border-radius:18px;padding:24px;background:var(--row);color:var(--ink);width:min(92vw,440px)}
 dialog::backdrop{background:#0009}
@@ -56,6 +57,7 @@ dialog button{font:inherit;font-size:17px;min-height:44px;padding:0 18px;border:
   <button id="hide">Hide words</button>
   <button id="save">Save list</button>
   <button id="reset">New game</button>
+  <a id="az" href="az/">A to Z</a>
 </div>
 <dialog id="dlg"><form method="dialog"><label id="dlabel" for="dinput"></label><input id="dinput" autocomplete="off"><button value="ok">Save</button></form></dialog>
 <script>

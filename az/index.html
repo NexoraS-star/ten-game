@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>A to Z Story</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#14101f;--row:#221b33;--ink:#fff8e7;--dim:#a79fbd;--hot:#ffd23f;--her:#ff6b8b;--him:#5cb8ff;--done:#1f9d55}
+html,body{height:100%;height:100dvh}
+body{background:var(--bg);color:var(--ink);font-family:"Arial Rounded MT Bold","Avenir Next",system-ui,sans-serif;display:flex;flex-direction:column;gap:10px;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+ padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+button,a{font:inherit;color:inherit;border:0;cursor:pointer;user-select:none;-webkit-user-select:none}
+#main{flex:1;min-height:0;border-radius:20px;background:var(--row);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqh;padding:10px;text-align:center;container-type:size;overflow:hidden}
+#turn{font-size:min(9cqh,40px);line-height:1.2;color:#14101f;background:var(--who);border-radius:99px;padding:.15em .8em}
+#letter{font-size:min(54cqh,60cqw);line-height:1;color:var(--who)}
+#hint{font-size:min(8cqh,30px);line-height:1.25;color:var(--dim)}
+#line{font-size:min(8.5cqh,30px);line-height:1.25;min-height:1.25em}
+#grid{display:grid;grid-template-columns:repeat(13,1fr);gap:5px}
+#grid button{background:var(--row);color:var(--dim);border-radius:9px;height:clamp(34px,6.5dvh,56px);font-size:20px;padding:0}
+#grid .done{background:var(--done);color:#fff}
+#grid .now{background:var(--hot);color:#14101f}
+#bar{display:flex;gap:8px}
+#bar>*{flex:1;min-height:46px;border-radius:12px;background:var(--row);font-size:15px;padding:0 4px;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+#bar [aria-pressed=true]{background:var(--hot);color:#14101f}
+@media (max-width:560px) and (orientation:portrait){#grid{grid-template-columns:repeat(7,1fr)}}
+@media (max-height:480px){#grid button{height:30px;font-size:16px}#bar>*{min-height:38px}}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+</style>
+</head>
+<body>
+<button id="main"><span id="turn"></span><span id="letter"></span><span id="hint"></span><span id="line"></span></button>
+<div id="grid"></div>
+<div id="bar">
+  <button id="back">Back</button>
+  <button id="help" aria-pressed="false">Show a line</button>
+  <button id="swap">Swap start</button>
+  <button id="reset">New game</button>
+  <a href="../">10 Game</a>
+</div>
+<script>
+// letter: [words that can start it, a backup line]. The sound counts, not the spelling.
+const L={
+A:['Arre, Abhi, Acha','Arre suno, baby jaag gaya!'],B:['Bas, Bolo, Baby','Baby tumhara bhi hai, tum jao.'],C:['Chup, Chalo, Coffee','Chup! Kal bhi main hi gayi thi.'],
+D:['Dekho, Diaper, Dono','Diaper maine badla tha kal.'],E:['Ek, Excuse me','Ek diaper badal ke hero ban gaye?'],F:['Fir, Fine, Free','Fir se main hi jaaun kya?'],
+G:['Gaana, Gussa, Good','Gaana gaao, so jaayega.'],H:['Haan, Hum, Hello','Haan, meri awaaz sunke dog bhi rota hai.'],I:['Itna, Isko, Idea','Itna bura nahi gaate... thoda bura gaate ho.'],
+J:['Jaan, Jao, Jaldi','Jaan, tum jao na, please.'],K:['Kitna, Kaun, Kal','Kitne doge?'],L:['Lo, Lekin, Love you','Lo, ab paise bhi lagenge?'],
+M:['Mummy, Main, Mujhe','Mummy hoon, free nahi hoon.'],N:['Nahi, Neend, Na','Neend ke liye kuch bhi dunga.'],O:['Okay, Oho, Oye','Okay, das hazaar.'],
+P:['Paagal, Please, Paise','Paagal ho gayi ho kya?'],Q:['Kyun, Kismat, Quickly','Kyun, neend sasti hai?'],R:['Ruko, Raat, Rona','Ruko... awaaz band ho gayi.'],
+S:['Suno, Sach, So','So gaya kya?'],T:['Tum, Toh, Thoda','Tumhara bill sunke so gaya.'],U:['Uff, Ullu, Usko','Uff, mere das hazaar toh do.'],
+V:['Vaise, Vahan, Very nice','Vaise... kaunse das hazaar?'],W:['Wah, What, Wahi','Wah, itni jaldi bhool gaye!'],X:['X-ray, Xerox, X-mas','X-ray karwa lo, dimaag khaali hai.'],
+Y:['Yaar, Yeh, You','Yaar, baby phir uth gaya!'],Z:['Zara, Zindagi, Zor se','Zara tum dekh lo... (snore)']};
+const K=Object.keys(L),$=id=>document.getElementById(id);
+let i=0,herFirst=true,help=false;
+try{({i=0,herFirst=true}=JSON.parse(localStorage.azGame||'{}'))}catch{}
+K.forEach((k,n)=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>go(n);$('grid').append(b);});
+function draw(){
+  const end=i>=26,k=K[i],her=(i%2===0)===herFirst;
+  document.body.style.setProperty('--who',end?'var(--hot)':her?'var(--her)':'var(--him)');
+  $('turn').textContent=end?'Finished':her?'Her turn':'His turn';
+  $('letter').textContent=end?'🎉':k; $('hint').textContent=end?'Who did it better?':L[k][0];
+  $('line').textContent=!end&&help?L[k][1]:'';
+  [...$('grid').children].forEach((b,n)=>{b.className=n<i?'done':n===i?'now':'';});
+  $('help').setAttribute('aria-pressed',help);
+  try{localStorage.azGame=JSON.stringify({i,herFirst})}catch{}
+}
+function go(n){i=Math.max(0,Math.min(26,n));draw();}
+let last=0;
+$('main').onclick=()=>{ if(Date.now()-last<350) return; last=Date.now(); wake(); go(i+1); }; // ignores an accidental double tap
+$('back').onclick=()=>go(i-1); $('help').onclick=()=>{help=!help;draw();};
+$('swap').onclick=()=>{herFirst=!herFirst;draw();}; $('reset').onclick=()=>go(0);
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') go(i-1); else if(e.key==='ArrowRight') go(i+1);
+  else if(e.key===' '&&e.target===document.body){e.preventDefault();go(i+1);}
+});
+let lock=null; async function wake(){ if(lock&&!lock.released)return; try{lock=await navigator.wakeLock.request('screen')}catch{} }
+draw();
+</script>
+</body>
+</html>

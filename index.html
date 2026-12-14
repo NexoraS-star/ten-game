@@ -37,7 +37,7 @@ body{background:var(--bg);color:var(--ink);font-family:"Arial Rounded MT Bold","
 @media (max-width:560px){ /* phone held upright: status line, then two rows of buttons */
   #bar{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
   #heard{grid-column:1/-1;order:-1;font-size:16px}
-  #mic,#lang{grid-column:span 6} #hide,#save,#reset,#az{grid-column:span 3}
+  #mic,#lang{grid-column:span 6} #hide,#save,#reset{grid-column:span 4} #az,#list{grid-column:span 6}
   #bar button,#bar select,#bar a{font-size:14px;padding:0 2px;min-width:0}
 }
 @media (max-height:480px) and (orientation:landscape){#bar{flex-wrap:nowrap}#heard{flex-basis:60px}#bar button,#bar select,#bar a{font-size:14px;padding:0 10px;min-height:40px;white-space:nowrap}}
@@ -58,6 +58,7 @@ dialog button{font:inherit;font-size:17px;min-height:44px;padding:0 18px;border:
   <button id="save">Save list</button>
   <button id="reset">New game</button>
   <a id="az" href="az/">A to Z</a>
+  <a id="list" href="list/">To record</a>
 </div>
 <dialog id="dlg"><form method="dialog"><label id="dlabel" for="dinput"></label><input id="dinput" autocomplete="off"><button value="ok">Save</button></form></dialog>
 <script>

@@ -22,6 +22,7 @@ input:checked{background:var(--done);border-color:var(--done)}
 input:checked::after{content:"✓";color:#fff;font-size:20px;line-height:1}
 b{font-size:18px;font-weight:inherit;display:block}
 small{font-size:15px;color:var(--dim);display:block;margin-top:2px;font-family:"Avenir Next",system-ui,sans-serif}
+.ref{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;padding:0 14px;border-radius:99px;background:#3a2f55;color:var(--hot);font-size:15px;text-decoration:none}
 label:has(:checked) b{text-decoration:line-through;color:var(--dim)}
 nav{display:flex;gap:8px;margin-top:24px}
 nav a{flex:1;min-height:46px;border-radius:12px;background:var(--row);color:inherit;text-decoration:none;display:flex;align-items:center;justify-content:center}
@@ -68,6 +69,8 @@ const LIST={
  ['r04','Add the numbers, 3 AM','No props, stand by a plain wall.'],
  ['r03','Dog hears the baby cry',"Tripod down low. Leave it recording and wait for a real moment. Keep the baby's face hidden."],
  ['r15','Blindfold Happy Song','Blindfold. This was a November trend, so do it only if you have time.']]};
+// example reel for each id: an Instagram code, or yt: and a YouTube Shorts code
+const REF={r22:'Dfq0uSiz9-k',p5:'Dc0LZflgqRq',x1:'yt:juJnDyXZvYY',x2:'yt:L8auYHaRjEI',x3:'yt:aUpbxBO74V4',res:'DfivYVAvI2u',head:'DfCUi7TBU3_',az:'Dda4Mdnt-4c',rev:'DgXEU7fTQ-u',out:'DcbX7NWR5bx',stick:'Dc_ANvazwxQ',pie:'DJRqGVCOFjL',r08:'Deuhlsdxa63',r10:'DfhzRy6Afz7',r11:'DeWwFF7MpbP',r16:'Df74VefzjH7',r12:'Dea4p4JMd7w',r06:'DfdXf_lqoZr',r09:'Dd3dCwROXgH',r14:'DdZBfV0o6yO',r02:'yt:0L7SplO864s',r05:'DfrtmGZOBVl',r13:'De7M2DrR46d',r17:'Df7IjHvJakQ',r04:'DaBNZ-BhgnD',r03:'Df7uqnvthwC',r15:'Df3upRUtvK0'};
 const KEY='toRecord'; let done={};
 try{done=JSON.parse(localStorage[KEY]||'{}')}catch{}
 const el=(t,txt)=>{const e=document.createElement(t);if(txt)e.textContent=txt;return e};
@@ -76,7 +79,9 @@ for(const [group,items] of Object.entries(LIST)){
   for(const [id,name,need] of items){
     const l=el('label'),c=el('input'),d=el('div'); c.type='checkbox'; c.id=id; c.checked=!!done[id];
     c.onchange=()=>{c.checked?done[id]=1:delete done[id]; try{localStorage[KEY]=JSON.stringify(done)}catch{} tally();};
-    d.append(el('b',name)); if(need) d.append(el('small',need)); l.append(c,d); s.append(l);
+    d.append(el('b',name)); if(need) d.append(el('small',need)); const r=REF[id]; if(r){const a=el('a','▶ Watch example'); a.className='ref'; a.target='_blank'; a.rel='noopener'; a.setAttribute('aria-label','Watch example: '+name);
+      a.href=r.startsWith('yt:')?'https://www.youtube.com/shorts/'+r.slice(3):'https://www.instagram.com/reel/'+r+'/'; d.append(a);}
+    l.append(c,d); s.append(l);
   }
   document.getElementById('main').append(s);
 }

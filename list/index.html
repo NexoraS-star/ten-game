@@ -50,6 +50,19 @@ const LIST={
  ['out','UNO Out, count and slap','UNO cards. Best of 5.'],
  ['stick','Stickman Battleships','A4 paper, pen, red or pink nail polish.'],
  ['pie','Balloon dice + cream pie','About 40 balloons, tape, pins, a die, cream. Messy, do it last.']],
+'New games from the saved reels':[
+ ['vow','Guess the movie, no vowels','Phone with 8-10 movie names written without vowels or spaces.'],
+ ['peg','Rock paper scissors, clothes peg on the face','About 20 clothes pegs in a basket. Loser of each round gets one.'],
+ ['path','Hidden UNO path','9 UNO cards face down in a 3 x 3 square. Remember the right order.'],
+ ['fetch','Letter filter: run and fetch an object','Phone with the letter filter. Bring something that starts with that letter.'],
+ ['match','Match the Word, with snacks','A plate of pani puri or any snack.'],
+ ['rand','Random word challenge','No props. Looks close to Match the Word, so film them on different days.'],
+ ['scram','Unscramble the word','Word cards with the letters mixed up.'],
+ ['redb','Red or black, higher or lower','A pack of playing cards.'],
+ ['fork','Blindfolded, catch the sweet with a fork','2 blindfolds, steel plate, forks, one round sweet. Go slowly with the forks.'],
+ ['sort','Blindfolded colour sorting','4 people, 2 blindfolds, small things in two colours. Partner guides.'],
+ ['ear','Yes or no with earphones in','Earphones, phone, a list of funny questions.'],
+ ['glass','Ball and glasses trick','A few clear glasses and a small ball.']],
 'Sweets':[
  ['r08','Chocolate Jump','6 sweets of two kinds, paper with 8 circles.'],
  ['r10','Candy Battleship','2 packets of Gems each, divider.'],
@@ -70,7 +83,7 @@ const LIST={
  ['r03','Dog hears the baby cry',"Tripod down low. Leave it recording and wait for a real moment. Keep the baby's face hidden."],
  ['r15','Blindfold Happy Song','Blindfold. This was a November trend, so do it only if you have time.']]};
 // example reel for each id: an Instagram code, or yt: and a YouTube Shorts code
-const REF={r22:'Dfq0uSiz9-k',p5:'Dc0LZflgqRq',x1:'yt:juJnDyXZvYY',x2:'yt:L8auYHaRjEI',x3:'yt:aUpbxBO74V4',res:'DfivYVAvI2u',head:'DfCUi7TBU3_',az:'Dda4Mdnt-4c',rev:'DgXEU7fTQ-u',out:'DcbX7NWR5bx',stick:'Dc_ANvazwxQ',pie:'DJRqGVCOFjL',r08:'Deuhlsdxa63',r10:'DfhzRy6Afz7',r11:'DeWwFF7MpbP',r16:'Df74VefzjH7',r12:'Dea4p4JMd7w',r06:'DfdXf_lqoZr',r09:'Dd3dCwROXgH',r14:'DdZBfV0o6yO',r02:'yt:0L7SplO864s',r05:'DfrtmGZOBVl',r13:'De7M2DrR46d',r17:'Df7IjHvJakQ',r04:'DaBNZ-BhgnD',r03:'Df7uqnvthwC',r15:'Df3upRUtvK0'};
+const REF={r22:'Dfq0uSiz9-k',p5:'Dc0LZflgqRq',x1:'yt:juJnDyXZvYY',x2:'yt:L8auYHaRjEI',x3:'yt:aUpbxBO74V4',res:'DfivYVAvI2u',head:'DfCUi7TBU3_',az:'Dda4Mdnt-4c',rev:'DgXEU7fTQ-u',out:'DcbX7NWR5bx',stick:'Dc_ANvazwxQ',pie:'DJRqGVCOFjL',r08:'Deuhlsdxa63',r10:'DfhzRy6Afz7',r11:'DeWwFF7MpbP',r16:'Df74VefzjH7',r12:'Dea4p4JMd7w',r06:'DfdXf_lqoZr',r09:'Dd3dCwROXgH',r14:'DdZBfV0o6yO',r02:'yt:0L7SplO864s',r05:'DfrtmGZOBVl',r13:'De7M2DrR46d',r17:'Df7IjHvJakQ',r04:'DaBNZ-BhgnD',r03:'Df7uqnvthwC',r15:'Df3upRUtvK0',vow:'DfqEaC9Mrj5',peg:'Dcbzn0tNh7y',path:'DdL0hKjPr3L',fetch:'DZxVzFYN5DJ',match:'DguhGyEO5DG',rand:'Dg9fzW-PlM2',scram:'Ddbj1qfTB4u',redb:'DZwgXYEs4mg',fork:'DbGzhOrIAoe',sort:'Df5GTp-orYa',ear:'De9uOW8I1_3',glass:'Dd35rXguuBH'};
 const KEY='toRecord'; let done={};
 try{done=JSON.parse(localStorage[KEY]||'{}')}catch{}
 const el=(t,txt)=>{const e=document.createElement(t);if(txt)e.textContent=txt;return e};
